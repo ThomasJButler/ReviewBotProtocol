@@ -1,0 +1,106 @@
+name: ReviewBot review
+description: >-
+  Review a pull request's diff with an open model served by Ollama on loopback,
+  and write the review to the job summary. The same pipeline the GitHub App runs.
+
+# The caller checks its repository out with fetch-depth 0 first, so the base and
+# the head of the pull request are both there to diff. docs/CI_REVIEW.md has the
+# workflow to copy and says what runs where.
+
+inputs:
+  model:
+    description: The reviewer's Ollama tag.
+    default: qwen3.5:9b
+  ollama-url:
+    description: >-
+      A loopback URL of an Ollama server that already holds the model: a tunnel
+      to a GPU you rent or to your own box. Empty starts Ollama inside the job.
+      Anything that is not loopback is refused by the review itself.
+    default: ''
+  max-files:
+    description: At most this many files, riskiest first. The default suits a CPU runner.
+    default: '6'
+  comment:
+    description: >-
+      Also post the review as one pull request comment. The job needs
+      pull-requests write; a pull request from a fork never has it and gets the summary only.
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      with:
+        python-version: '3.13'
+
+    - name: Install ReviewBot
+      shell: bash
+      run: |
+        python -m venv "$RUNNER_TEMP/reviewbot-venv"
+        "$RUNNER_TEMP/reviewbot-venv/bin/pip" install --quiet --require-hashes -r "$GITHUB_ACTION_PATH/backend/requirements.lock"
+
+    # The image and tag Dockerfile.local builds on, pinned by digest; a test holds the two together.
+    # Published on the runner's loopback only. The model is pulled each run, not cached: a cache
+    # entry belongs to the pull request that wrote it, so two open pull requests would hold 13 GB
+    # of a 10 GB allowance and evict the pip and npm caches.
+    - name: Start Ollama on loopback
+      if: inputs.ollama-url == ''
+      shell: bash
+      env:
+        MODEL: ${{ inputs.model }}
+      run: |
+        [[ "$MODEL" =~ ^[A-Za-z0-9._:/-]+$ ]] || { echo "::error::model tag has characters this action will not pass on"; exit 2; }
+        docker run -d --name reviewbot-ollama -p 127.0.0.1:11434:11434 \
+          -e OLLAMA_NO_CLOUD=1 -e OLLAMA_NUM_PARALLEL=1 -e OLLAMA_MAX_LOADED_MODELS=1 \
+          -e OLLAMA_FLASH_ATTENTION=1 -e OLLAMA_KV_CACHE_TYPE=q8_0 \
+          ollama/ollama:0.33.3@sha256:32931b46719f673c05fdbaa81ccb26da18ea4a1c57590a754874ab28ba269eb2
+        for _ in $(seq 1 60); do
+          curl -sf http://127.0.0.1:11434/api/tags > /dev/null && break
+          sleep 1
+        done
+        curl -sf http://127.0.0.1:11434/api/tags > /dev/null || { echo "::error::Ollama did not answer on loopback within a minute"; exit 2; }
+        time docker exec reviewbot-ollama ollama pull "$MODEL"
+
+    # review_diff.py exits 0 reviewed, 1 reviewed but a file's model call failed, 2 could not run.
+    # A crash also exits 1, with nothing printed, so an empty review is treated as could not run.
+    - name: Review
+      shell: bash
+      env:
+        BASE: ${{ github.event.pull_request.base.sha }}
+        HEAD: ${{ github.event.pull_request.head.sha }}
+        MODEL: ${{ inputs.model }}
+        MAX_FILES: ${{ inputs.max-files }}
+        OLLAMA_BASE_URL: ${{ inputs.ollama-url || 'http://127.0.0.1:11434' }}
+        OLLAMA_TIMEOUT_SECONDS: '1800'
+      run: |
+        [ -n "$BASE" ] && [ -n "$HEAD" ] || { echo "::error::no pull request in this event: ReviewBot reviews pull requests"; exit 2; }
+        review="$RUNNER_TEMP/reviewbot-review.md"
+        cd "$GITHUB_ACTION_PATH/backend"
+        code=0
+        time "$RUNNER_TEMP/reviewbot-venv/bin/python" scripts/review_diff.py --repo "$GITHUB_WORKSPACE" --range "$BASE...$HEAD" \
+          --model "$MODEL" --max-files "$MAX_FILES" --format markdown --env-file '' > "$review" || code=$?
+        [ -s "$review" ] || { echo "::error::ReviewBot could not run (exit $code); the reason is in the log above"; exit 2; }
+        cat "$review" >> "$GITHUB_STEP_SUMMARY"
+        [ "$code" -eq 0 ] || echo "::warning::ReviewBot reviewed the pull request but at least one file's model call failed; the summary lists it under Not reviewed"
+
+    - name: Comment on the pull request
+      if: inputs.comment == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR: ${{ github.event.pull_request.number }}
+      run: |
+        # GitHub is reported to refuse a comment over 65,536 characters; cut by characters, never mid-byte.
+        "$RUNNER_TEMP/reviewbot-venv/bin/python" - "$RUNNER_TEMP/reviewbot-review.md" "$RUNNER_TEMP/reviewbot-comment.md" <<'PY'
+        import sys
+        text = open(sys.argv[1], encoding="utf-8").read()
+        if len(text) > 60000:
+            text = text[:60000] + "\n\nCut at 60,000 characters. The whole review is in this run's job summary.\n"
+        open(sys.argv[2], "w", encoding="utf-8").write(text)
+        PY
+        gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/reviewbot-comment.md"
+
+    - name: Stop Ollama
+      if: always() && inputs.ollama-url == ''
+      shell: bash
+      run: docker rm -f reviewbot-ollama > /dev/null 2>&1 || true

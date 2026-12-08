@@ -1,0 +1,31 @@
+name: Review
+
+# ReviewBot on its own pull requests, on GitHub's runner rather than a laptop:
+# Ollama and the model inside the job, on loopback. docs/CI_REVIEW.md.
+# pull_request only: a fork's pull request then runs with a read-only token and no secrets.
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+# A second push supersedes the first review, as the App's queue does.
+concurrency:
+  group: review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: ReviewBot
+    # The App's defaults: REVIEW_DRAFTS=false and REVIEW_BOT_PULL_REQUESTS=false.
+    if: ${{ !github.event.pull_request.draft && github.event.pull_request.user.type != 'Bot' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./
