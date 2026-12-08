@@ -36,7 +36,10 @@ runs:
     - name: Install ReviewBot
       shell: bash
       run: |
-        python -m venv "$RUNNER_TEMP/reviewbot-venv"
+        # -I and the cd: the working directory is the pull request's checkout, and `python -m`
+        # would put it first on sys.path, so a venv.py in a pull request would run here.
+        cd "$RUNNER_TEMP"
+        python -I -m venv "$RUNNER_TEMP/reviewbot-venv"
         "$RUNNER_TEMP/reviewbot-venv/bin/pip" install --quiet --require-hashes -r "$GITHUB_ACTION_PATH/backend/requirements.lock"
 
     # The image and tag Dockerfile.local builds on, pinned by digest; a test holds the two together.
@@ -92,7 +95,7 @@ runs:
         PR: ${{ github.event.pull_request.number }}
       run: |
         # GitHub is reported to refuse a comment over 65,536 characters; cut by characters, never mid-byte.
-        "$RUNNER_TEMP/reviewbot-venv/bin/python" - "$RUNNER_TEMP/reviewbot-review.md" "$RUNNER_TEMP/reviewbot-comment.md" <<'PY'
+        "$RUNNER_TEMP/reviewbot-venv/bin/python" -I - "$RUNNER_TEMP/reviewbot-review.md" "$RUNNER_TEMP/reviewbot-comment.md" <<'PY'
         import sys
         text = open(sys.argv[1], encoding="utf-8").read()
         if len(text) > 60000:
