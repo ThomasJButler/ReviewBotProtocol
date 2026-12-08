@@ -2,7 +2,7 @@
 
 A from-zero, hands-on run of the whole thing on one machine: create the App, expose the webhook, open pull requests in a scratch repository, and check that every behaviour the README promises actually happens. Written 2026-09-04 against GitHub's current documentation; every claim about GitHub links to its source. Budget about ninety minutes the first time.
 
-What you need: this repository on the v1.1-Local-AI branch, Ollama running with `qwen3.5:9b` pulled, Node 22 with npm 11 (`npx npm@11` works if npm 10 is installed), a GitHub account, and either an ngrok account (free) or `cloudflared`.
+What you need: this repository on the v1.1-Local-AI branch, Ollama running with `qwen3.5:9b` pulled, Bun 1.4 (the dashboard's scripts run on Bun, so Node is not needed), a GitHub account, and either an ngrok account (free) or `cloudflared`.
 
 ## 1. Expose port 8000 first
 
@@ -75,8 +75,8 @@ Dashboard, in a third terminal from the repository root:
 
 ```
 cp .env.example .env.local     # BACKEND_URL=http://127.0.0.1:8000 and the same LOCAL_API_TOKEN
-npx npm@11 install
-npm run dev
+bun install
+bun run dev
 ```
 
 Open http://127.0.0.1:3000/status. Ollama reachable, model present, review worker Running.

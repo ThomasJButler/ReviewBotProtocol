@@ -31,7 +31,7 @@ logger = get_logger(__name__)
 
 SKIP_LANGUAGES = {"unknown", "markdown", "text", "rst"}
 SKIP_DIRS = ("node_modules/", "vendor/", "dist/", "build/", ".next/", "__pycache__/")
-LOCK_FILES = {"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "Pipfile.lock", "Cargo.lock", "go.sum", "composer.lock", "Gemfile.lock"}
+LOCK_FILES = {"package-lock.json", "bun.lock", "bun.lockb", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "Pipfile.lock", "Cargo.lock", "go.sum", "composer.lock", "Gemfile.lock"}
 # The size gate's arithmetic lives in services/file_context.py, constants and all: the reviewer needs
 # the same numbers for the file listing and cannot import this module, because this module imports the
 # reviewer. So fits_context is called here and the constants behind it stay there.

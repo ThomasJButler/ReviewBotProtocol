@@ -1,0 +1,3 @@
+# Run package.json scripts and their CLIs (next, eslint, tsc, vitest) on Bun, not on whatever node is on PATH.
+[run]
+bun = true

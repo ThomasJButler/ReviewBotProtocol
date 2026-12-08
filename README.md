@@ -66,7 +66,7 @@ What each scenario expected and what happened is in docs/TEST_PLAN.md, section 8
 
 ## Quick start
 
-You need Python 3.13, Node 22 with npm 11, Ollama, and a GitHub App you own. This is the short form; the same setup at length, with GitHub's documentation linked at every step, is docs/TEST_PLAN.md sections 1 to 4.
+You need Python 3.13, Bun 1.4, Ollama, and a GitHub App you own. This is the short form; the same setup at length, with GitHub's documentation linked at every step, is docs/TEST_PLAN.md sections 1 to 4.
 
 Backend:
 
@@ -83,9 +83,9 @@ ollama pull qwen3.5:9b
 Dashboard, from the repository root:
 
 ```
-npm install                   # npm 11 or newer
+bun install                   # Bun 1.4; no Node needed, bunfig.toml runs the scripts on Bun
 cp .env.example .env.local   # BACKEND_URL and the same LOCAL_API_TOKEN
-npm run dev                   # http://127.0.0.1:3000
+bun run dev                   # http://127.0.0.1:3000
 ```
 
 The App: webhook URL your public URL ending in `/webhook/github`, webhook secret the output of `openssl rand -hex 32` and the same value in `backend/.env`, SSL verification left enabled, permissions Pull requests read and write plus Metadata read and nothing else, subscribed to the Pull request event only, installed on selected repositories rather than all of them. Generate the App's private key, move the downloaded `.pem` outside the repository, `chmod 600` it, and point `GITHUB_PRIVATE_KEY` at that path.
