@@ -5,22 +5,31 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-const WHEN = new Intl.DateTimeFormat('en-GB', {
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-  timeZone: 'UTC',
-})
+// The en-GB short months, spelled out here because a runtime's own locale data is not a constant:
+// Node prints "Sept" and "03 Sept 2026, 16:05", Bun prints "Sep" and "03 Sep 2026 at 16:05".
+const MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sept',
+  'Oct',
+  'Nov',
+  'Dec',
+]
+const two = (n: number) => String(n).padStart(2, '0')
 
-/** Timestamps are rendered in UTC so the server and the browser always agree. */
+/** Timestamps are rendered in UTC, by hand, so the server and the browser always agree. */
 export function formatWhen(iso: string | null): string {
   if (!iso) return 'none'
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return 'none'
-  return WHEN.format(date)
+  const day = `${two(date.getUTCDate())} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`
+  return `${day}, ${two(date.getUTCHours())}:${two(date.getUTCMinutes())}`
 }
 
 export function formatDuration(seconds: number | null): string {

@@ -3,5 +3,5 @@ node_modules/
 tmp/
 app/shadcn-tailwind.css
 backend/
-package-lock.json
+bun.lock
 CLAUDE-SECURITY-*/

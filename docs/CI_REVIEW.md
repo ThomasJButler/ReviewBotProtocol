@@ -62,7 +62,7 @@ Money: nothing on a public repository.
 
 Time: not measured yet. The model call has 30 minutes per file (`OLLAMA_TIMEOUT_SECONDS=1800`) and the job two hours, both chosen to be generous rather than from a measurement. To fill in from the first run: the seconds to pull the model, the wall time per file, and the prompt eval and eval rates Ollama reports.
 
-The model is pulled on every run rather than cached. A cache entry on GitHub belongs to the pull request that wrote it and a repository has 10 GB of cache ([dependency caching reference](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching)), so two open pull requests would hold 13 GB of models and evict the pip and npm caches the tests use. If the pull turns out to be the slow part, that is the thing to revisit.
+The model is pulled on every run rather than cached. A cache entry on GitHub belongs to the pull request that wrote it and a repository has 10 GB of cache ([dependency caching reference](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching)), so two open pull requests would hold 13 GB of models and evict the caches the tests use. If the pull turns out to be the slow part, that is the thing to revisit.
 
 ## Moving the model
 

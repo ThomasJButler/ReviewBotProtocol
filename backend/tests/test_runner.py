@@ -365,6 +365,7 @@ def test_select_files_applies_every_rule_and_keeps_the_riskiest_under_the_cap():
         {"filename": ".env.local", "status": "added", "patch": "+x"},
         {"filename": ".env.example", "status": "added", "patch": "+KEY=value"},
         {"filename": "package-lock.json", "status": "modified", "patch": "+x"},
+        {"filename": "bun.lock", "status": "modified", "patch": "+x"},
         {"filename": "vendor/lib.js", "status": "modified", "patch": "+x"},
         {"filename": "app.min.js", "status": "modified", "patch": "+x"},
         {"filename": "notes.md", "status": "modified", "patch": "+x"},
@@ -382,6 +383,7 @@ def test_select_files_applies_every_rule_and_keeps_the_riskiest_under_the_cap():
     assert reasons["gone.py"] == "deleted file" and "binary" in reasons["bin.png"]
     assert reasons["moved.py"] == "renamed or copied with no content change" and reasons["same.py"] == "unchanged in this pull request"
     assert "never sent" in reasons[".env.local"] and reasons["package-lock.json"] == "generated or vendored"
+    assert reasons["bun.lock"] == "generated or vendored"
     assert reasons["vendor/lib.js"] == "generated or vendored" and reasons["app.min.js"] == "generated or vendored"
     assert reasons["notes.md"] == "not code" and "larger than" in reasons["huge.py"]
     assert sum(1 for _, r in skipped if "file limit" in r) == 32 + 1 - capped.MAX_FILES_PER_REVIEW

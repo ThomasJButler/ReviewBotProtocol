@@ -2,7 +2,7 @@
 
 Note added 2026-09-07. This document is the plan for the optional second mode: the same bot, unchanged, on a server you rent so a stronger open model is not limited by the machine in front of you. Local mode is the product and stays the default, and nothing here changes what the README claims about it. The plan was written on 2026-09-04 (3862d57), the day after the local rewrite, so it describes the current backend rather than the one the security review examined. It is a plan and not a report: no number in it is measured on rented hardware (the step A and step B speeds say they are estimates, and every measurement in docs/benchmarks/ comes from the laptop), the step B scripts were never exercised against RunPod's API (`scripts/hosted/gpu-up.sh` says so at the top), and step B2 is not built. One change since it was written: on 2026-09-07 the step B1 tunnel example gained the pinned host-key options that `gpu-up.sh` already passed (018e5ba), so the command printed here and the command the script runs now match.
 
-Note added 2026-12-08. The review can now run as a step of a GitHub Actions job (docs/CI_REVIEW.md), which needs no always-on box, and the options were priced again with privacy ranked beside cost. Both are in the addendum at the end; the plan below is unchanged and still unexercised.
+Note added 2026-12-08. The review can now run as a step of a GitHub Actions job (docs/CI_REVIEW.md), which needs no always-on box, and the options were priced again with privacy ranked beside cost. Both are in the addendum at the end. The dashboard moved from Node and npm to Bun the same day, so steps A1 and A5 and the dashboard unit now install and run Bun; like the rest of the plan, those lines have not been run on a box.
 
 Local is the product. Everything in the README about nothing leaving the machine describes local mode, which stays the default. This document is the optional second mode: the same bot, unchanged, running on a server you rent so that a stronger open model is not blocked by the RAM and disk in front of you. It is private in the sense that matters (the server is yours, the model is open, no provider sees your prompts as a product) and it is not local, which the README will say in as many words.
 
@@ -41,8 +41,7 @@ adduser reviewbot && usermod -aG sudo reviewbot
 rsync -a ~/.ssh /home/reviewbot/ && chown -R reviewbot:reviewbot /home/reviewbot/.ssh
 sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/; s/^#\?PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
 systemctl restart ssh
-apt update && apt upgrade -y && apt install -y ufw caddy git python3-venv build-essential autossh sqlite3
-curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt install -y nodejs   # Node 22 with npm at /usr/bin/npm, which the dashboard unit assumes
+apt update && apt upgrade -y && apt install -y ufw caddy git python3-venv build-essential autossh sqlite3 unzip
 ufw default deny incoming && ufw default allow outgoing
 ufw allow 22/tcp && ufw allow 80/tcp && ufw allow 443/tcp && ufw enable
 ```
@@ -150,7 +149,7 @@ Change the GitHub App's webhook URL to `https://reviewbot.yourdomain.example/web
 
 ### A5. The dashboard, through SSH
 
-On the box: `cd ~/reviewbot && npx npm@11 ci && npm run build`, `.env.local` with the backend URL and token, and a second unit (also in `scripts/hosted/`) running `npm run start` on 127.0.0.1:3000. From your laptop:
+On the box, as `reviewbot`: install Bun at the version `package.json` names with `curl -fsSL https://bun.sh/install | bash -s "bun-v1.4.2"` (it lands in `~/.bun/bin`, which the dashboard unit assumes, and needs the `unzip` from A1), then `cd ~/reviewbot && ~/.bun/bin/bun install --frozen-lockfile && ~/.bun/bin/bun run build`, `.env.local` with the backend URL and token, and a second unit (also in `scripts/hosted/`) running `bun run start` on 127.0.0.1:3000. From your laptop:
 
 ```
 ssh -N -L 3000:127.0.0.1:3000 reviewbot@reviewbot.yourdomain.example
