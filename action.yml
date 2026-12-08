@@ -40,9 +40,10 @@ runs:
         "$RUNNER_TEMP/reviewbot-venv/bin/pip" install --quiet --require-hashes -r "$GITHUB_ACTION_PATH/backend/requirements.lock"
 
     # The image and tag Dockerfile.local builds on, pinned by digest; a test holds the two together.
-    # Published on the runner's loopback only. The model is pulled each run, not cached: a cache
-    # entry belongs to the pull request that wrote it, so two open pull requests would hold 13 GB
-    # of a 10 GB allowance and evict the pip and npm caches.
+    # Published on the runner's loopback only.
+    # ponytail: the model is pulled each run, not cached. A cache entry belongs to the pull request
+    # that wrote it, so two open pull requests would hold 13 GB of a 10 GB allowance and evict the
+    # caches the tests use. Cache it when a run shows the pull is the slow part.
     - name: Start Ollama on loopback
       if: inputs.ollama-url == ''
       shell: bash
