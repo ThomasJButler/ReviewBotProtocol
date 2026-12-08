@@ -30,6 +30,8 @@ Stored on your disk (SQLite): repository, PR number and title, head SHA, model, 
 
 Hosted mode, optional: the same bot, unchanged, on a server you rent so a stronger open model (qwen3-coder:30b) is not blocked by your laptop. Ollama stays on loopback there and only the webhook is exposed, but the diff is then processed on hardware you rent rather than own, and the README's local claims describe local mode only. Costs, providers and the step-by-step are in docs/HOSTED_MODEL_PLAN.md.
 
+As a CI step, optional: `action.yml` runs the same review inside a GitHub Actions job, with Ollama and the model in the job on the runner's loopback, so a pull request is reviewed without your machine being on. The diff is then processed on GitHub's runner rather than on hardware you own, and the local claims above do not describe it. What runs where, how another repository calls it, and what has and has not been measured are in docs/CI_REVIEW.md.
+
 Ollama: bound to loopback. The desktop app checks ollama.com hourly for updates of itself (never prompt content); run `ollama serve` from a terminal instead if you want no outbound connection at all. `OLLAMA_NO_CLOUD=1` disables Ollama's cloud features (remote inference and web search). A cloud-hosted model tag such as `gpt-oss:120b-cloud` would make a local Ollama relay every prompt off the machine; the backend refuses such a tag under `STRICT_LOCAL`, but set `OLLAMA_NO_CLOUD=1` as well.
 
 ### The proof
@@ -64,7 +66,7 @@ What each scenario expected and what happened is in docs/TEST_PLAN.md, section 8
 
 ## Quick start
 
-You need Python 3.13, Node 22 with npm 11, Ollama, and a GitHub App you own. This is the short form; the same setup at length, with GitHub's documentation linked at every step, is docs/TEST_PLAN.md sections 1 to 4.
+You need Python 3.13, Bun 1.4, Ollama, and a GitHub App you own. This is the short form; the same setup at length, with GitHub's documentation linked at every step, is docs/TEST_PLAN.md sections 1 to 4.
 
 Backend:
 
@@ -81,9 +83,9 @@ ollama pull qwen3.5:9b
 Dashboard, from the repository root:
 
 ```
-npm install                   # npm 11 or newer
+bun install                   # Bun 1.4; no Node needed, bunfig.toml runs the scripts on Bun
 cp .env.example .env.local   # BACKEND_URL and the same LOCAL_API_TOKEN
-npm run dev                   # http://127.0.0.1:3000
+bun run dev                   # http://127.0.0.1:3000
 ```
 
 The App: webhook URL your public URL ending in `/webhook/github`, webhook secret the output of `openssl rand -hex 32` and the same value in `backend/.env`, SSL verification left enabled, permissions Pull requests read and write plus Metadata read and nothing else, subscribed to the Pull request event only, installed on selected repositories rather than all of them. Generate the App's private key, move the downloaded `.pem` outside the repository, `chmod 600` it, and point `GITHUB_PRIVATE_KEY` at that path.
@@ -117,7 +119,8 @@ backend/     FastAPI service: webhook, queue, redaction, review pipeline, dashbo
 app/ components/ lib/   Next.js dashboard (four screens: reviews, review detail, status, setup)
 docs/        SECURITY_REVIEW.md (three review rounds, every finding and its status), LOCAL_MIGRATION.md (design), FRONTEND_PLAN.md
 scripts/     prove-local.sh and the container proof
-.github/     CI (tests, lint, types, build, audits) and Dependabot
+.github/     CI (tests, lint, types, build, audits), the review of this repository's own pull requests, and Dependabot
+action.yml   the review as a step another repository's workflow can call (docs/CI_REVIEW.md)
 ```
 
 ## Licence

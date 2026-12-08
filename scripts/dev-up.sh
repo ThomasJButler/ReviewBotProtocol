@@ -24,7 +24,7 @@ mkdir -p "$LOGS"
 trap 'kill 0 2>/dev/null' INT TERM EXIT
 
 ngrok http --url="$DOMAIN" 8000 --log=stdout > "$LOGS/ngrok.log" 2>&1 &
-(cd "$ROOT" && npm run dev) > "$LOGS/dashboard.log" 2>&1 &
+(cd "$ROOT" && bun run dev) > "$LOGS/dashboard.log" 2>&1 &
 sleep 2
 echo "tunnel     https://$DOMAIN/webhook/github   (inspector http://127.0.0.1:4040)"
 echo "backend    http://127.0.0.1:8000"
